@@ -367,10 +367,6 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     libinit_RMX1901.recovery
 
-# Remove Unwanted Packages
-PRODUCT_PACKAGES += \
-    RemovePackages
-
 # Scudo
 PRODUCT_USE_SCUDO := true
 
