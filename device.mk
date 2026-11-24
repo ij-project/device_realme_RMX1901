@@ -42,7 +42,6 @@ PRODUCT_PACKAGES += \
     libqcomvoiceprocessing \
     libvolumelistener \
     libaudioparsers \
-    libcirrusspkrprot \
     libspkrprot \
     libhdmiedid \
     liba2dpoffload \
