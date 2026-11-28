@@ -1,12 +1,9 @@
 cc_prebuilt_binary {
     name: "RemovePackages",
     overrides: [
-        "AudioFX",
-        "PicoTts",
         "FMRadio",
         "FM2",
         "Eleven",
-        "Gallery2",
         "messaging",
         "Updater",
         "AndroidAutoStub",
@@ -14,6 +11,10 @@ cc_prebuilt_binary {
         "WellbeingPrebuilt",
         "DreamlinerUpdater",
         "TagGoogle",
+        "DevicePersonalizationAiAiPrebuiltPixel2025",
+        "DeviceIntelligenceNetworkPrebuiltAstrea",
+        "DevicePolicyPrebuilt-v10572820",
+        "SwitchAccessPrebuilt_1.17.0.877181440",
         "talkback",
         "OdadPrebuilt",
         "MaestroPrebuilt",
