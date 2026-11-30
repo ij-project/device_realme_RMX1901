@@ -49,3 +49,6 @@
 
 # Sys Motor
 /sys/class/motor(/.*)?                                                                           u:object_r:sysfs_motor:s0
+
+# Init
+/(odm|vendor/odm)/bin/init\.oppo\.hall\.sh                            u:object_r:qti_init_shell_exec:s0

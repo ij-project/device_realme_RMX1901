@@ -18,3 +18,6 @@ allow qti_init_shell proc_page_cluster:file rw_file_perms;
 allow qti_init_shell proc_watermark_scale_factor:file w_file_perms;
 allow qti_init_shell sensors_vendor_data_file:dir r_dir_perms;
 allow qti_init_shell sysfs_io_sched_tuneable:file rw_file_perms;
+
+r_dir_file(qti_init_shell, persist_engineer_file)
+rw_dir_file(qti_init_shell, sysfs_motor)

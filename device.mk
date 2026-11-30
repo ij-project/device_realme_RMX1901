@@ -326,6 +326,7 @@ PRODUCT_PACKAGES += \
     fstab.qcom \
     init.RealmeParts.rc \
     init.oppo.rc \
+    init.oppo.hall.sh \
     init.oppo.display.rc \
     init.qcom.early_boot.sh \
     init.qcom.post_boot.sh \
