@@ -101,6 +101,20 @@
     </PreferenceCategory>
 
     <PreferenceCategory
+        android:key="popup_camera"
+        android:title="@string/popup_category_title">
+        <Preference
+                android:key="popup_camera_settings"
+                android:title="@string/popup_title"
+                android:summary="@string/popup_summary">
+                <intent
+                    android:action="android.intent.action.MAIN"
+                    android:targetClass="org.device.RealmeParts.popupcamera.PopupCameraSettingsActivity"
+                    android:targetPackage="org.device.RealmeParts" />
+            </Preference>
+    </PreferenceCategory>
+
+    <PreferenceCategory
         android:key="misc"
         android:title="@string/misc_title">
 

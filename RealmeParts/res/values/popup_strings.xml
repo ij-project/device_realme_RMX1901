@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2018 The LineageOS Project
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<resources>
+    <!-- Pop-up camera settings -->
+    <string name="popup_category_title">Pop-up camera</string>
+    <string name="popup_title">Pop-up camera effects</string>
+    <string name="popup_summary">Sound and light when the front camera rises or retracts</string>
+    <string name="popup_light_title">Edge light</string>
+    <string name="popup_light_summary">Show a glow at the top of the screen when the front camera rises or retracts</string>
+    <string name="popup_sound_title">Sound effect</string>
+    <string name="popup_sound_none">None</string>
+    <!-- Rename these to match the sounds you add -->
+    <string name="popup_sound_1">Sound 1</string>
+    <string name="popup_sound_2">Sound 2</string>
+    <string name="popup_sound_3">Sound 3</string>
+    <string name="popup_sound_missing">Sound file not found: <xliff:g id="path" example="/system_ext/media/audio/ui/popup_1_up.ogg" xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">%1$s</xliff:g></string>
+
+    <!-- Pop-up camera messages -->
+    <string name="popup_camera_tip">Front camera</string>
+    <string name="popup_camera_popup_failed">The front camera couldn\'t rise. Make sure nothing is blocking it, then try again.</string>
+    <string name="popup_camera_takeback_failed">The front camera couldn\'t retract. Make sure nothing is blocking it, then try again.</string>
+    <string name="popup_camera_retry">Retry</string>
+    <string name="popup_camera_close">Close camera</string>
+    <string name="popup_camera_pressed">Don\'t push the front camera down by hand. It has been retracted.</string>
+    <string name="popup_camera_free_fall">Fall detected. The front camera has been retracted.</string>
+</resources>

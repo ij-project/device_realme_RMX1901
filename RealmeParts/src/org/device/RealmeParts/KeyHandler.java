@@ -51,6 +51,7 @@ import org.device.RealmeParts.Touch.ScreenOffGesture;
 import org.device.RealmeParts.Touch.util.Action;
 import org.device.RealmeParts.Touch.util.Utils;
 import org.device.RealmeParts.Touch.util.ActionConstants;
+import org.device.RealmeParts.popupcamera.PopupCameraUtils;
 
 
 public class KeyHandler implements DeviceKeyHandler {
@@ -250,10 +251,19 @@ public class KeyHandler implements DeviceKeyHandler {
     }
 
     public KeyEvent handleKeyEvent(KeyEvent event) {
+        int scanCode = event.getScanCode();
+        // Pop-up camera motor feedback (KEY_F13..KEY_F20 from the "motor" input device)
+        if (PopupCameraUtils.isMotorScanCode(scanCode)
+                && PopupCameraUtils.isMotorDevice(event.getDevice())) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                // Don't call into ActivityManager from the input thread
+                mHandler.post(() -> PopupCameraUtils.notifyMotorEvent(mContext, scanCode));
+            }
+            return null;
+        }
         if (event.getAction() != KeyEvent.ACTION_UP) {
             return event;
         }
-        int scanCode = event.getScanCode();
         if (!mEventHandler.hasMessages(GESTURE_REQUEST)) {
             Message msg = getMessageForKeyEvent(event);
             mEventHandler.sendMessage(msg);

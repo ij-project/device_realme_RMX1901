@@ -32,6 +32,7 @@ import org.device.RealmeParts.Touch.ScreenOffGesture;
 import org.device.RealmeParts.audio.SoundControlSettings;
 import org.device.RealmeParts.audio.SoundControlFileUtils;
 import org.device.RealmeParts.kcal.KcalService;
+import org.device.RealmeParts.popupcamera.PopupCameraUtils;
 import org.device.RealmeParts.vibrator.VibratorSettings;
 import org.device.RealmeParts.vibrator.utils.VibrateFileUtils;
 
@@ -60,6 +61,9 @@ public class Startup extends BroadcastReceiver {
 
     @Override
     public void onReceive(final Context context, final Intent bootintent) {
+        // Pop-up camera first: the front camera can't rise until this runs
+        PopupCameraUtils.startService(context);
+
         boolean enabled = false;
         SharedPreferences sharedPrefs = PreferenceManager.getDefaultSharedPreferences (context);
         enabled = sharedPrefs.getBoolean (RealmeParts.KEY_GAME_SWITCH, false);
