@@ -28,12 +28,16 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS"
         tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <protected-broadcast android:name="org.device.RealmeParts.UPDATE_SETTINGS" />
 
+    <!-- persistent: RealmeParts now drives the pop-up camera motor, so it must
+         always be running (RealmeCameraHelper was persistent for the same reason) -->
     <application
         android:icon="@drawable/ic_realmeparts"
         android:label="@string/customize_title"
+        android:persistent="true"
         android:theme="@style/Theme.SubSettingsBase.Expressive">
 
         <!-- Realme Parts -->
@@ -120,6 +124,19 @@
                 <action android:name="com.android.settings.action.IA_SETTINGS" />
             </intent-filter>
         </activity>
+
+        <!-- Pop-up camera -->
+        <activity
+            android:name=".popupcamera.PopupCameraSettingsActivity"
+            android:label="@string/popup_title"
+            android:theme="@style/Theme.SubSettingsBase.Expressive"
+            android:exported="false" />
+
+        <!-- Started on boot by Startup, and by KeyHandler for motor events -->
+        <service
+            android:name=".popupcamera.PopupCameraService"
+            android:exported="false" />
+
         <!-- Quick Settings Tiles -->
         <service
             android:name="org.device.RealmeParts.GameModeTileService"

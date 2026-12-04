@@ -101,6 +101,11 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     libsuspend
 
+# Pop-up camera
+# The motor, sounds and edge light are handled by RealmeParts (popupcamera).
+PRODUCT_COPY_FILES += \
+    $(call find-copy-subdir-files,*.ogg,$(LOCAL_PATH)/audio/sounds,$(TARGET_COPY_OUT_SYSTEM_EXT)/media/audio/ui)
+
 # Component overrides
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/component-overrides.xml:$(TARGET_COPY_OUT_VENDOR)/etc/sysconfig/component-overrides.xml
