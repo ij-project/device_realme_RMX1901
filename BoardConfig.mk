@@ -69,6 +69,9 @@ TARGET_DISABLED_UBWC := true
 # Filesystem
 TARGET_FS_CONFIG_GEN := $(DEVICE_PATH)/config.fs
 
+# Torch Light Strength
+TARGET_CAMERA_SERVICE_EXT_LIB := //$(DEVICE_PATH):libcameraservice_extension.RMX1901
+
 # FOD
 TARGET_USES_FOD_ZPOS := true
 
