@@ -22,6 +22,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.Handler;
+import android.util.Log;
 import android.widget.CompoundButton;
 
 import com.android.settingslib.widget.MainSwitchPreference;
@@ -37,6 +38,8 @@ import org.lineageos.settings.R;
 
 public class DozeSettingsFragment extends SettingsBasePreferenceFragment implements
         Preference.OnPreferenceChangeListener, CompoundButton.OnCheckedChangeListener {
+
+    private static final String TAG = "RealmeDozeSettings";
 
     private MainSwitchPreference mSwitchBar;
 
@@ -62,8 +65,10 @@ public class DozeSettingsFragment extends SettingsBasePreferenceFragment impleme
         boolean dozeEnabled = DozeUtils.isDozeEnabled(getActivity());
 
         mSwitchBar = (MainSwitchPreference) findPreference(DozeUtils.DOZE_ENABLE);
-        mSwitchBar.addOnSwitchChangeListener(this);
+        // Set the initial state first, then listen, so the initial setChecked()
+        // does not echo back into onCheckedChanged().
         mSwitchBar.setChecked(dozeEnabled);
+        mSwitchBar.addOnSwitchChangeListener(this);
 
         mAlwaysOnDisplayPreference = (SwitchPreferenceCompat) findPreference(DozeUtils.ALWAYS_ON_DISPLAY);
         mAlwaysOnDisplayPreference.setEnabled(dozeEnabled);
@@ -116,10 +121,19 @@ public class DozeSettingsFragment extends SettingsBasePreferenceFragment impleme
 
     @Override
     public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+        final boolean stored = DozeUtils.isDozeEnabled(getActivity());
+        Log.d(TAG, "onCheckedChanged isChecked=" + isChecked + " stored=" + stored);
+        // MainSwitchPreference re-binds and re-notifies listeners on setChecked();
+        // ignore echoes that do not change the actual setting.
+        if (isChecked == stored) {
+            return;
+        }
+
         DozeUtils.enableDoze(getActivity(), isChecked);
         DozeUtils.checkDozeService(getActivity());
 
-        mSwitchBar.setChecked(isChecked);
+        // Do not call mSwitchBar.setChecked() here: the switch already holds this
+        // state and doing so re-enters this listener.
 
         if (!isChecked) {
             DozeUtils.enableAlwaysOn(getActivity(), false);
