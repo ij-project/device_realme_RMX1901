@@ -199,6 +199,7 @@ public class PopupCameraService extends Service implements Handler.Callback {
 
         mPopupCameraPreferences = new PopupCameraPreferences(this);
         mLightEffect = new PopupLightEffect(this);
+        mLightEffect.prepare();
 
         mSensorManager = getSystemService(SensorManager.class);
         mFreeFallSensor = SensorsUtils.getSensor(mSensorManager,
@@ -345,13 +346,18 @@ public class PopupCameraService extends Service implements Handler.Callback {
 
     private void moveMotor(boolean up) {
         markMotorBusy();
+        // Start the motor first, then play the effects right away so they run
+        // together with the movement
+        if (up) {
+            PopupCameraMotor.popup();
+        } else {
+            PopupCameraMotor.takeback();
+        }
         playLightEffect(up);
         playSoundEffect(up);
         if (up) {
-            PopupCameraMotor.popup();
             registerFreeFallListener();
         } else {
-            PopupCameraMotor.takeback();
             unregisterFreeFallListener();
         }
     }
