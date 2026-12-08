@@ -170,7 +170,7 @@ public class PopupLightEffect {
 
         // Soft outer layers to a bright core: {stroke width (dp), alpha}
         private static final float[][] LAYERS = {
-            { 12f, 0.10f }, { 7f, 0.22f }, { 3.5f, 0.45f }, { 1.5f, 0.95f } };
+            { 24f, 0.12f }, { 15f, 0.22f }, { 8f, 0.42f }, { 3.5f, 0.95f } };
         private static final int SLICES = 48;
         private static final float INSET_DP = 2f;
         // How much of the outline is lit behind / in front of the moving head
