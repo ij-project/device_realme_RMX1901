@@ -64,6 +64,26 @@ public final class PopupCameraMotor {
         move(Constants.MOTOR_DIRECTION_DOWN);
     }
 
+    /**
+     * Lets the driver find the real camera position after boot. It starts in
+     * MID_STATE; the first hall_calibration write of a boot runs
+     * oppo_motor_reset_check(), which reads the hall sensor and only drives the
+     * motor if the camera is really up. We write back the values it already
+     * uses, so nothing else changes.
+     *
+     * @return true if the values were written back
+     */
+    public static boolean syncPosition() {
+        final String values = readLine(Constants.MOTOR_HALL_CALIBRATION_PATH);
+        // Six comma separated numbers, not all zero (the driver rejects all zeros)
+        if (values == null || !values.matches("-?\\d+(,-?\\d+){5}")
+                || values.matches("0(,0){5}")) {
+            Log.w(TAG, "Unexpected hall calibration: " + values);
+            return false;
+        }
+        return writeLine(Constants.MOTOR_HALL_CALIBRATION_PATH, values);
+    }
+
     private static void move(String direction) {
         // The driver ignores a direction change while the motor is running,
         // so callers must wait for !isMoving() first.
@@ -72,20 +92,32 @@ public final class PopupCameraMotor {
     }
 
     private static int readInt(String path, int def) {
-        try (BufferedReader reader = new BufferedReader(new FileReader(path))) {
-            final String line = reader.readLine();
-            return line != null ? Integer.parseInt(line.trim()) : def;
-        } catch (IOException | NumberFormatException e) {
-            Log.e(TAG, "Failed to read " + path, e);
+        final String line = readLine(path);
+        try {
+            return line != null ? Integer.parseInt(line) : def;
+        } catch (NumberFormatException e) {
+            Log.e(TAG, "Failed to parse " + path + ": " + line, e);
             return def;
         }
     }
 
-    private static void writeLine(String path, String value) {
+    private static String readLine(String path) {
+        try (BufferedReader reader = new BufferedReader(new FileReader(path))) {
+            final String line = reader.readLine();
+            return line != null ? line.trim() : null;
+        } catch (IOException e) {
+            Log.e(TAG, "Failed to read " + path, e);
+            return null;
+        }
+    }
+
+    private static boolean writeLine(String path, String value) {
         try (FileOutputStream fos = new FileOutputStream(path)) {
             fos.write(value.getBytes());
+            return true;
         } catch (IOException e) {
             Log.e(TAG, "Failed to write " + value + " to " + path, e);
+            return false;
         }
     }
 }

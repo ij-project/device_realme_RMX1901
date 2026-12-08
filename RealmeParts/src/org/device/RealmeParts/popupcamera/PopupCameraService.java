@@ -71,6 +71,7 @@ public class PopupCameraService extends Service implements Handler.Callback {
     private static final long MOTOR_POLL_INTERVAL_MS = 100;
     private static final int MOTOR_POLL_MAX_TRIES = 50;
     private static final long INITIAL_SYNC_DELAY_MS = 1000;
+    private static final long POSITION_SYNC_CHECK_MS = 1500;
 
     // Only one dialog at a time
     private static final int DIALOG_NONE = 0;
@@ -220,12 +221,27 @@ public class PopupCameraService extends Service implements Handler.Callback {
         mCameraManager = getSystemService(CameraManager.class);
         mCameraManager.registerAvailabilityCallback(mAvailabilityCallback, mHandler);
 
-        // If we (re)started while the camera is up and nothing uses it, bring it down
+        // The driver boots in MID_STATE. Let it read the real position from the
+        // hall sensor instead of running a full retract with sound and light
+        // every boot; it only moves the camera if it is actually up.
         mHandler.postDelayed(() -> {
-            if (mOpenFrontCameras.isEmpty()
-                    && PopupCameraMotor.getPosition() != Constants.MOTOR_POSITION_DOWN) {
-                requestMotorState(false);
+            if (!mOpenFrontCameras.isEmpty()) {
+                return;
             }
+            if (!PopupCameraMotor.syncPosition()) {
+                // Fallback: old behaviour
+                if (PopupCameraMotor.getPosition() != Constants.MOTOR_POSITION_DOWN) {
+                    requestMotorState(false);
+                }
+                return;
+            }
+            // Service restarted (not a fresh boot) with the camera left up
+            mHandler.postDelayed(() -> {
+                if (mOpenFrontCameras.isEmpty() && !PopupCameraMotor.isMoving()
+                        && PopupCameraMotor.getPosition() == Constants.MOTOR_POSITION_UP) {
+                    requestMotorState(false);
+                }
+            }, POSITION_SYNC_CHECK_MS);
         }, INITIAL_SYNC_DELAY_MS);
     }
 
