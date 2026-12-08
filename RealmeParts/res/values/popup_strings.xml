@@ -35,6 +35,8 @@
     <string name="popup_camera_takeback_failed">The front camera couldn\'t retract. Make sure nothing is blocking it, then try again.</string>
     <string name="popup_camera_retry">Retry</string>
     <string name="popup_camera_close">Close camera</string>
-    <string name="popup_camera_pressed">Don\'t push the front camera down by hand. It has been retracted.</string>
-    <string name="popup_camera_free_fall">Fall detected. The front camera has been retracted.</string>
+    <string name="popup_camera_retracted_title">Front camera retracted</string>
+    <string name="popup_camera_pressed">The front camera was pushed down, so it has been retracted. Pushing it by hand can damage the motor.</string>
+    <string name="popup_camera_free_fall">A fall was detected, so the front camera has been retracted to protect it.</string>
+    <string name="popup_camera_raise">Raise camera</string>
 </resources>

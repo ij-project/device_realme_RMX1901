@@ -41,7 +41,6 @@ import android.os.UserHandle;
 import android.util.Log;
 import android.view.ContextThemeWrapper;
 import android.view.WindowManager;
-import android.widget.Toast;
 
 import org.device.RealmeParts.R;
 
@@ -73,6 +72,11 @@ public class PopupCameraService extends Service implements Handler.Callback {
     private static final int MOTOR_POLL_MAX_TRIES = 50;
     private static final long INITIAL_SYNC_DELAY_MS = 1000;
 
+    // Only one dialog at a time
+    private static final int DIALOG_NONE = 0;
+    private static final int DIALOG_ERROR = 1;
+    private static final int DIALOG_RETRACTED = 2;
+
     private final Handler mHandler = new Handler(Looper.getMainLooper(), this);
 
     private CameraManager mCameraManager;
@@ -94,7 +98,8 @@ public class PopupCameraService extends Service implements Handler.Callback {
     private Boolean mPendingOpen;
     private int mPollTries;
     private boolean mFreeFallRegistered;
-    private boolean mErrorDialogShowing;
+    private AlertDialog mDialog;
+    private int mDialogType = DIALOG_NONE;
 
     private final Runnable mClearMotorBusy = () -> mMotorBusy = false;
 
@@ -159,13 +164,12 @@ public class PopupCameraService extends Service implements Handler.Callback {
                 return;
             }
             // The kernel already pulls the camera in on its own free-fall
-            // interrupt; make sure it is down and leave the camera app.
+            // interrupt; make sure it is down and ask what to do next.
             mHandler.post(() -> {
                 Log.i(TAG, "Free fall detected");
                 unregisterFreeFallListener();
                 requestMotorState(false);
-                goBackHome();
-                showToast(R.string.popup_camera_free_fall);
+                showRetractedDialog(true);
             });
         }
 
@@ -243,6 +247,7 @@ public class PopupCameraService extends Service implements Handler.Callback {
         mProximitySensor.disable();
         unregisterFreeFallListener();
         mLightEffect.cancel();
+        dismissDialog();
         mHandler.removeCallbacksAndMessages(null);
         mSoundPool.release();
         super.onDestroy();
@@ -261,6 +266,10 @@ public class PopupCameraService extends Service implements Handler.Callback {
                 // Another front camera id may still be in use
                 if (mOpenFrontCameras.isEmpty()) {
                     requestMotorState(false);
+                    // The camera app is gone: "Raise camera" no longer applies
+                    if (mDialogType == DIALOG_RETRACTED) {
+                        dismissDialog();
+                    }
                 }
                 break;
             case Constants.MSG_CAMERA_OPEN:
@@ -347,8 +356,7 @@ public class PopupCameraService extends Service implements Handler.Callback {
                 markMotorBusy();
                 playLightEffect(false);
                 playSoundEffect(false);
-                goBackHome();
-                showToast(R.string.popup_camera_pressed);
+                showRetractedDialog(false);
                 break;
             case Constants.MOTOR_EVENT_UP_ABNORMAL:
                 showErrorDialog(true);
@@ -418,13 +426,10 @@ public class PopupCameraService extends Service implements Handler.Callback {
     }
 
     private void showErrorDialog(boolean opening) {
-        if (mErrorDialogShowing) {
+        if (mDialogType == DIALOG_ERROR) {
             return;
         }
-        mErrorDialogShowing = true;
-        final Context context = new ContextThemeWrapper(this,
-                R.style.Theme_SubSettingsBase_Expressive);
-        final AlertDialog alertDialog = new AlertDialog.Builder(context)
+        final AlertDialog alertDialog = new AlertDialog.Builder(getDialogContext())
                 .setTitle(R.string.popup_camera_tip)
                 .setMessage(opening ? R.string.popup_camera_popup_failed
                         : R.string.popup_camera_takeback_failed)
@@ -438,14 +443,64 @@ public class PopupCameraService extends Service implements Handler.Callback {
                     }
                 })
                 .create();
-        alertDialog.getWindow().setType(WindowManager.LayoutParams.TYPE_SYSTEM_ALERT);
-        alertDialog.setCanceledOnTouchOutside(false);
-        alertDialog.setOnDismissListener(dialog -> mErrorDialogShowing = false);
-        alertDialog.show();
+        showDialog(alertDialog, DIALOG_ERROR);
     }
 
-    private void showToast(int resId) {
-        Toast.makeText(this, resId, Toast.LENGTH_LONG).show();
+    /*
+     * Shown when the camera was forced down while a camera app is using it:
+     * pushed in by hand (fall == false) or the phone was falling (fall == true).
+     */
+    private void showRetractedDialog(boolean fall) {
+        if (mOpenFrontCameras.isEmpty()) {
+            return;
+        }
+        final int message = fall ? R.string.popup_camera_free_fall
+                : R.string.popup_camera_pressed;
+        if (mDialogType == DIALOG_RETRACTED) {
+            mDialog.setMessage(getText(message));
+            return;
+        }
+        final AlertDialog alertDialog = new AlertDialog.Builder(getDialogContext())
+                .setTitle(R.string.popup_camera_retracted_title)
+                .setMessage(message)
+                .setPositiveButton(R.string.popup_camera_raise, (dialog, which) -> {
+                    // Only if a camera app still uses the front camera
+                    if (!mOpenFrontCameras.isEmpty()) {
+                        requestMotorState(true);
+                    }
+                })
+                .setNegativeButton(R.string.popup_camera_close, (dialog, which) -> goBackHome())
+                .create();
+        showDialog(alertDialog, DIALOG_RETRACTED);
+    }
+
+    private Context getDialogContext() {
+        return new ContextThemeWrapper(this, R.style.Theme_SubSettingsBase_Expressive);
+    }
+
+    private void showDialog(AlertDialog dialog, int type) {
+        dismissDialog();
+        dialog.getWindow().setType(WindowManager.LayoutParams.TYPE_SYSTEM_ALERT);
+        dialog.setCanceledOnTouchOutside(false);
+        dialog.setOnDismissListener(d -> {
+            if (mDialog == d) {
+                mDialog = null;
+                mDialogType = DIALOG_NONE;
+            }
+        });
+        mDialog = dialog;
+        mDialogType = type;
+        dialog.show();
+    }
+
+    private void dismissDialog() {
+        if (mDialog == null) {
+            return;
+        }
+        final AlertDialog dialog = mDialog;
+        mDialog = null;
+        mDialogType = DIALOG_NONE;
+        dialog.dismiss();
     }
 
     private void goBackHome() {
