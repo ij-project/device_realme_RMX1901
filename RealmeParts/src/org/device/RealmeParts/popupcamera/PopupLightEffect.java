@@ -36,6 +36,7 @@ import android.view.Surface;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.view.animation.DecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
 
 /*
@@ -67,12 +68,11 @@ public class PopupLightEffect {
         mPowerManager = context.getSystemService(PowerManager.class);
     }
 
-    /** Must be called on the main thread. */
-    public void play(boolean up) {
-        if (!mPowerManager.isInteractive()) {
-            return;
-        }
-        cancel();
+    /**
+     * Creates the window context and the view ahead of time, so the first
+     * effect doesn't start late. Must be called on the main thread.
+     */
+    public void prepare() {
         try {
             if (mView == null) {
                 final Display display = mContext.getSystemService(DisplayManager.class)
@@ -81,6 +81,22 @@ public class PopupLightEffect {
                         mContext.createWindowContext(display, WINDOW_TYPE, null);
                 mWindowManager = windowContext.getSystemService(WindowManager.class);
                 mView = new GlowView(windowContext);
+            }
+        } catch (RuntimeException e) {
+            Log.e(TAG, "Unable to prepare the light effect", e);
+        }
+    }
+
+    /** Must be called on the main thread. */
+    public void play(boolean up) {
+        if (!mPowerManager.isInteractive()) {
+            return;
+        }
+        cancel();
+        try {
+            prepare();
+            if (mView == null) {
+                return;
             }
             mView.setState(0f, up);
             mWindowManager.addView(mView, createLayoutParams());
@@ -92,7 +108,9 @@ public class PopupLightEffect {
 
         final ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
         animator.setDuration(up ? DURATION_UP_MS : DURATION_DOWN_MS);
-        animator.setInterpolator(new LinearInterpolator());
+        // Rising: start fast so the light moves together with the camera
+        animator.setInterpolator(up ? new DecelerateInterpolator(1.3f)
+                : new LinearInterpolator());
         animator.addUpdateListener(a -> mView.setState((float) a.getAnimatedValue(), up));
         animator.addListener(new AnimatorListenerAdapter() {
             @Override
@@ -272,7 +290,8 @@ public class PopupLightEffect {
             // rises (back down when it retracts), then vanishes.
             final float trail = TRAIL * mLength;
             final float lead = LEAD * mLength;
-            final float head = mProgress * (mLength + lead);
+            // Rising: already lit on the first frame, it must not trail the camera
+            final float head = mUp ? lead + mProgress * mLength : mProgress * (mLength + lead);
             final float fade = mProgress < FADE_START ? 1f
                     : 1f - (mProgress - FADE_START) / (1f - FADE_START);
 
