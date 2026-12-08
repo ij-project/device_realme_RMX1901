@@ -42,6 +42,7 @@ public final class Constants {
     public static final String MOTOR_ENABLE_PATH = "/sys/class/motor/enable";
     public static final String MOTOR_POSITION_PATH = "/sys/class/motor/position";
     public static final String MOTOR_MOVE_STATE_PATH = "/sys/class/motor/move_state";
+    public static final String MOTOR_HALL_CALIBRATION_PATH = "/sys/class/motor/hall_calibration";
 
     // enum motor_direction
     public static final String MOTOR_DIRECTION_DOWN = "0";
