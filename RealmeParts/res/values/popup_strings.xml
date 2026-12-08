@@ -20,7 +20,7 @@
     <string name="popup_title">Pop-up camera effects</string>
     <string name="popup_summary">Sound and light when the front camera rises or retracts</string>
     <string name="popup_light_title">Edge light</string>
-    <string name="popup_light_summary">Show a glow at the top of the screen when the front camera rises or retracts</string>
+    <string name="popup_light_summary">Show a light along the screen edges when the front camera rises or retracts</string>
     <string name="popup_sound_title">Sound effect</string>
     <string name="popup_sound_none">None</string>
     <!-- Rename these to match the sounds you add -->

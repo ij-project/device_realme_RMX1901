@@ -21,19 +21,20 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PathMeasure;
 import android.graphics.PixelFormat;
-import android.graphics.RadialGradient;
-import android.graphics.Shader;
+import android.graphics.RectF;
 import android.hardware.display.DisplayManager;
 import android.os.PowerManager;
 import android.util.Log;
 import android.view.Display;
 import android.view.Gravity;
+import android.view.RoundedCorner;
 import android.view.Surface;
 import android.view.View;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.animation.LinearInterpolator;
 
@@ -41,8 +42,8 @@ import android.view.animation.LinearInterpolator;
  * On-screen "edge light" for the pop-up camera.
  *
  * Xiaomi devices blink real LEDs on the camera module (/sys/class/leds/*-breath).
- * The Realme X has no LED there (and no notification LED), so the light is drawn
- * as a short glow along the top edge of the screen, right below the camera.
+ * The Realme X has no LED there (and no notification LED), so, like ColorOS, a
+ * thin light in the system accent color runs along the screen edges.
  */
 public class PopupLightEffect {
 
@@ -149,22 +150,42 @@ public class PopupLightEffect {
 
     private static final class GlowView extends View {
 
-        private final Paint mHaloPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint mEdgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final int mColor;
-        private final float mEdgeHeight;
-        private final float mHaloRadius;
+        // Soft outer layers to a bright core: {stroke width (dp), alpha}
+        private static final float[][] LAYERS = {
+            { 12f, 0.10f }, { 7f, 0.22f }, { 3.5f, 0.45f }, { 1.5f, 0.95f } };
+        private static final int SLICES = 48;
+        private static final float INSET_DP = 2f;
+        // How much of the outline is lit behind / in front of the moving head
+        private static final float TRAIL = 0.5f;
+        private static final float LEAD = 0.1f;
+        // The light starts at this fraction of the screen height (0.5 = half of the screen)
+        private static final float START_FRACTION = 0.5f;
+        // It vanishes during the last part of the animation, as it reaches its end
+        private static final float FADE_START = 0.8f;
 
+        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path mPath = new Path();
+        private final Path mSegment = new Path();
+        private final RectF mArc = new RectF();
+        private final PathMeasure mMeasure = new PathMeasure();
+        // Follow the system (Monet) accent; change here for a fixed color
+        private final int mGlowColor;
+        private final int mCoreColor;
+        private final float mDensity;
+
+        private float mBuiltWidth;
+        private float mBuiltHeight;
+        private float mLength;
         private float mProgress;
         private boolean mUp;
 
         GlowView(Context context) {
             super(context);
-            // Follows the system (Monet) accent; change here for a fixed color
-            mColor = context.getColor(android.R.color.system_accent1_200);
-            final float density = context.getResources().getDisplayMetrics().density;
-            mEdgeHeight = 4f * density;
-            mHaloRadius = 120f * density;
+            mGlowColor = context.getColor(android.R.color.system_accent1_200);
+            mCoreColor = context.getColor(android.R.color.system_accent1_100);
+            mDensity = context.getResources().getDisplayMetrics().density;
+            mPaint.setStyle(Paint.Style.STROKE);
+            mPaint.setStrokeCap(Paint.Cap.BUTT);
         }
 
         void setState(float progress, boolean up) {
@@ -181,11 +202,12 @@ public class PopupLightEffect {
                 return;
             }
 
-            // Draw in the natural (portrait) orientation so the glow always
-            // sits under the camera, whatever the current rotation is.
+            // Draw in the natural (portrait) orientation so the light always
+            // follows the same screen edges, whatever the current rotation is.
             final Display display = getDisplay();
             final int rotation = display != null ? display.getRotation() : Surface.ROTATION_0;
             float naturalWidth = w;
+            float naturalHeight = h;
             canvas.save();
             switch (rotation) {
                 case Surface.ROTATION_90:
@@ -193,6 +215,7 @@ public class PopupLightEffect {
                     canvas.translate(0f, h);
                     canvas.rotate(-90f);
                     naturalWidth = h;
+                    naturalHeight = w;
                     break;
                 case Surface.ROTATION_180:
                     canvas.translate(w, h);
@@ -203,38 +226,89 @@ public class PopupLightEffect {
                     canvas.translate(w, 0f);
                     canvas.rotate(90f);
                     naturalWidth = h;
+                    naturalHeight = w;
                     break;
                 default:
                     break;
             }
-            drawGlow(canvas, naturalWidth);
+            drawGlow(canvas, naturalWidth, naturalHeight);
             canvas.restore();
         }
 
-        private void drawGlow(Canvas canvas, float width) {
-            final float cx = width * Constants.POPUP_CAMERA_X_FRACTION;
-            // Quick fade in, slower fade out
-            final float alpha = mProgress < 0.2f ? mProgress / 0.2f : (1f - mProgress) / 0.8f;
-            // Rising: the light spreads out from the camera. Retracting: it gathers back in.
-            final float spread = mUp ? mProgress : 1f - mProgress;
+        private float getCornerRadius() {
+            final WindowInsets insets = getRootWindowInsets();
+            if (insets != null) {
+                final RoundedCorner corner =
+                        insets.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT);
+                if (corner != null && corner.getRadius() > 0) {
+                    return corner.getRadius();
+                }
+            }
+            // rounded_corner_radius of the device overlay (116px on 1080px)
+            return 116f * getResources().getDisplayMetrics().widthPixels / 1080f;
+        }
 
-            // Halo right under the camera opening
-            final float radius = mHaloRadius * (0.6f + 0.4f * spread);
-            mHaloPaint.setShader(new RadialGradient(cx, 0f, radius,
-                    new int[] {
-                            withAlpha(mColor, 0.75f * alpha),
-                            withAlpha(mColor, 0.25f * alpha),
-                            Color.TRANSPARENT },
-                    new float[] { 0f, 0.5f, 1f },
-                    Shader.TileMode.CLAMP));
-            canvas.drawRect(cx - radius, 0f, cx + radius, radius, mHaloPaint);
+        /** Left half of the screen outline: middle of the left edge -> top corner -> top center. */
+        private void buildPath(float width, float height) {
+            final float inset = INSET_DP * mDensity;
+            final float r = Math.max(getCornerRadius() - inset, 1f);
+            mPath.rewind();
+            mPath.moveTo(inset, height * START_FRACTION);
+            mPath.lineTo(inset, inset + r);
+            mArc.set(inset, inset, inset + 2f * r, inset + 2f * r);
+            mPath.arcTo(mArc, 180f, 90f);
+            mPath.lineTo(width / 2f, inset);
+            mMeasure.setPath(mPath, false);
+            mLength = mMeasure.getLength();
+            mBuiltWidth = width;
+            mBuiltHeight = height;
+        }
 
-            // Light running along the top edge
-            final float half = Math.max(width * 0.12f, width * spread);
-            mEdgePaint.setShader(new LinearGradient(cx - half, 0f, cx + half, 0f,
-                    new int[] { Color.TRANSPARENT, withAlpha(mColor, alpha), Color.TRANSPARENT },
-                    null, Shader.TileMode.CLAMP));
-            canvas.drawRect(0f, 0f, width, mEdgeHeight, mEdgePaint);
+        private void drawGlow(Canvas canvas, float width, float height) {
+            if (mBuiltWidth != width || mBuiltHeight != height) {
+                buildPath(width, height);
+            }
+            // A light runs from the middle of both edges up to the camera when it
+            // rises (back down when it retracts), then vanishes.
+            final float trail = TRAIL * mLength;
+            final float lead = LEAD * mLength;
+            final float head = mProgress * (mLength + lead);
+            final float fade = mProgress < FADE_START ? 1f
+                    : 1f - (mProgress - FADE_START) / (1f - FADE_START);
+
+            for (int side = 0; side < 2; side++) {
+                canvas.save();
+                if (side == 1) {
+                    canvas.scale(-1f, 1f, width / 2f, 0f);
+                }
+                for (int i = 0; i < SLICES; i++) {
+                    final float start = mLength * i / SLICES;
+                    final float end = mLength * (i + 1) / SLICES;
+                    final float mid = (start + end) / 2f;
+                    final float d = head - (mUp ? mid : mLength - mid);
+                    float a;
+                    if (d <= 0f) {
+                        continue;
+                    } else if (d < lead) {
+                        a = d / lead;
+                    } else {
+                        a = 1f - (d - lead) / trail;
+                    }
+                    a *= fade;
+                    if (a <= 0.01f) {
+                        continue;
+                    }
+                    mSegment.rewind();
+                    mMeasure.getSegment(start, end, mSegment, true);
+                    for (int l = 0; l < LAYERS.length; l++) {
+                        mPaint.setStrokeWidth(LAYERS[l][0] * mDensity);
+                        mPaint.setColor(withAlpha(l == LAYERS.length - 1 ? mCoreColor : mGlowColor,
+                                LAYERS[l][1] * a));
+                        canvas.drawPath(mSegment, mPaint);
+                    }
+                }
+                canvas.restore();
+            }
         }
 
         private static int withAlpha(int color, float fraction) {
