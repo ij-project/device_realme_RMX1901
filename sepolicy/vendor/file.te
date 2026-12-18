@@ -52,3 +52,14 @@ type proc_vibration_file, sysfs_type, fs_type;
 
 # I/O Scheduler
 type sysfs_io_sched_tuneable, fs_type, sysfs_type;
+
+# AxionOS (device/axion/common/sepolicy/vendor/qcom) expects the generic-um
+# "vendor_sysfs_*" names, but legacy-um (sdm710) only defines the plain
+# "sysfs_*" types. Alias them so the Axion qcom rules compile.
+typealias sysfs_battery_supply alias vendor_sysfs_battery_supply;
+typealias sysfs_devfreq alias vendor_sysfs_devfreq;
+typealias sysfs_graphics alias vendor_sysfs_graphics;
+typealias sysfs_kgsl alias vendor_sysfs_kgsl;
+
+# legacy-um has no max_gpuclk type (generic-um does)
+type vendor_sysfs_kgsl_max_gpuclk, fs_type, sysfs_type;
