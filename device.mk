@@ -191,7 +191,8 @@ PRODUCT_COPY_FILES += \
 PRODUCT_ENABLE_UFFD_GC := false
 
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/configs/kernel/ax_kernel_manager_sdm710.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/ax_kernel_manager.xml
+    $(LOCAL_PATH)/configs/kernel/ax_kernel_manager_sdm710.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/ax_kernel_manager.xml \
+    $(LOCAL_PATH)/configs/kernel/ax_perf_thermal_sdm710.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/ax_perf_thermal.xml
 
 # Lights
 PRODUCT_PACKAGES += \
