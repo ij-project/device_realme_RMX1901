@@ -443,7 +443,7 @@ public class PopupCameraService extends Service implements Handler.Callback {
 
     private void playLightEffect(boolean up) {
         if (mPopupCameraPreferences.isLightEffectEnabled()) {
-            mLightEffect.play(up);
+            mLightEffect.play(up, mPopupCameraPreferences.getLightStyle());
         }
     }
 

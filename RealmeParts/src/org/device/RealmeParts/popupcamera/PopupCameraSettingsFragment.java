@@ -35,10 +35,16 @@ public class PopupCameraSettingsFragment
         extends SettingsBasePreferenceFragment implements OnPreferenceChangeListener {
 
     private MediaPlayer mPreviewPlayer;
+    private PopupLightEffect mLightPreview;
 
     @Override
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
         setPreferencesFromResource(R.xml.popup_settings, rootKey);
+
+        final Preference style = findPreference(PopupCameraPreferences.KEY_LIGHT_STYLE);
+        if (style != null) {
+            style.setOnPreferenceChangeListener(this);
+        }
 
         final Preference sound = findPreference(PopupCameraPreferences.KEY_SOUND_EFFECT);
         if (sound != null) {
@@ -48,6 +54,13 @@ public class PopupCameraSettingsFragment
 
     @Override
     public boolean onPreferenceChange(Preference preference, Object newValue) {
+        if (PopupCameraPreferences.KEY_LIGHT_STYLE.equals(preference.getKey())) {
+            try {
+                previewLight(Integer.parseInt((String) newValue));
+            } catch (NumberFormatException e) {
+                // Ignore
+            }
+        }
         if (PopupCameraPreferences.KEY_SOUND_EFFECT.equals(preference.getKey())) {
             try {
                 previewSound(Integer.parseInt((String) newValue));
@@ -62,6 +75,17 @@ public class PopupCameraSettingsFragment
     public void onStop() {
         super.onStop();
         releasePlayer();
+        if (mLightPreview != null) {
+            mLightPreview.cancel();
+        }
+    }
+
+    // Shows the selected edge light style once
+    private void previewLight(int style) {
+        if (mLightPreview == null) {
+            mLightPreview = new PopupLightEffect(requireContext().getApplicationContext());
+        }
+        mLightPreview.play(true, style);
     }
 
     // Plays the "up" sound of the selected style, so missing files show up right away

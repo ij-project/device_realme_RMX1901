@@ -24,9 +24,11 @@ import androidx.preference.PreferenceManager;
 public class PopupCameraPreferences {
 
     public static final String KEY_LIGHT_EFFECT = "popup_light_effect";
+    public static final String KEY_LIGHT_STYLE = "popup_light_style";
     public static final String KEY_SOUND_EFFECT = "popup_sound_effect";
 
     private static final boolean LIGHT_EFFECT_DEFAULT_VALUE = true;
+    private static final String LIGHT_STYLE_DEFAULT_VALUE = "0";
     private static final String SOUND_EFFECT_DEFAULT_VALUE = "0";
 
     private final SharedPreferences mSharedPrefs;
@@ -42,6 +44,16 @@ public class PopupCameraPreferences {
                     mSharedPrefs.getString(KEY_SOUND_EFFECT, SOUND_EFFECT_DEFAULT_VALUE));
         } catch (NumberFormatException e) {
             return -1;
+        }
+    }
+
+    /** @return one of PopupLightEffect.STYLE_* */
+    public int getLightStyle() {
+        try {
+            return Integer.parseInt(
+                    mSharedPrefs.getString(KEY_LIGHT_STYLE, LIGHT_STYLE_DEFAULT_VALUE));
+        } catch (NumberFormatException e) {
+            return PopupLightEffect.STYLE_RUNNING;
         }
     }
 

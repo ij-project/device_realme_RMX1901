@@ -25,6 +25,15 @@
 
     <ListPreference
         android:defaultValue="0"
+        android:dependency="popup_light_effect"
+        android:entries="@array/popupcamera_light_styles_entries"
+        android:entryValues="@array/popupcamera_light_styles_values"
+        android:key="popup_light_style"
+        android:title="@string/popup_light_style_title"
+        app:useSimpleSummaryProvider="true" />
+
+    <ListPreference
+        android:defaultValue="0"
         android:entries="@array/popupcamera_effects_entries"
         android:entryValues="@array/popupcamera_effects_values"
         android:key="popup_sound_effect"
