@@ -41,4 +41,21 @@
         <item>2</item>
         <item>4</item>
     </string-array>
+
+    <!-- Edge light styles, values are PopupLightEffect.STYLE_* -->
+    <string-array name="popupcamera_light_styles_entries" translatable="false">
+        <item>@string/popup_light_style_running</item>
+        <item>@string/popup_light_style_pulse</item>
+        <item>@string/popup_light_style_around</item>
+        <item>@string/popup_light_style_colorful</item>
+        <item>@string/popup_light_style_glow</item>
+    </string-array>
+
+    <string-array name="popupcamera_light_styles_values" translatable="false">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+    </string-array>
 </resources>
