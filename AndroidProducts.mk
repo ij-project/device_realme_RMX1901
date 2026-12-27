@@ -5,9 +5,9 @@
 #
 
 PRODUCT_MAKEFILES := \
-    $(LOCAL_DIR)/infinity_RMX1901.mk
+    $(LOCAL_DIR)/aospa_RMX1901.mk
 
 COMMON_LUNCH_CHOICES := \
-    infinity_RMX1901-user \
-    infinity_RMX1901-userdebug \
-    infinity_RMX1901-eng
+    aospa_RMX1901-user \
+    aospa_RMX1901-userdebug \
+    aospa_RMX1901-eng

@@ -4,8 +4,6 @@ cc_prebuilt_binary {
         "FMRadio",
         "FM2",
         "Eleven",
-        "messaging",
-        "Updater",
         "AndroidAutoStub",
         "GoogleTTS",
         "WellbeingPrebuilt",
